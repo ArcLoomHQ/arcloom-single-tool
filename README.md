@@ -1,14 +1,60 @@
 # arcloom-single-tool
 
-在 `Profile` 中传入 `loop=SingleToolLoop()`。最多允许一次工具动作。模型要求继续查询或答复被拒绝时返回 `failed`。
+将工作流限制为至多一次工具动作，并核对最终答复。适合只读查询。
 
-## 安装和验证
+**Python 3.9+** · [版本 0.1.0](pyproject.toml) · [源码](src/) · [ArcLoom 内核](https://github.com/ArcLoomHQ/arcloom) · [Apache-2.0](LICENSE)
 
-Python 3.9+。在当前仓库根目录运行。下列命令假设依赖仓库已按原名检出到同级目录。
+## 安装
+
+在 [ArcLoomHQ](https://github.com/ArcLoomHQ) 下检出以下依赖仓库，与本仓库放在同一级目录。安装命令包含下方示例和测试所需的本地组件。
+
+[arcloom](https://github.com/ArcLoomHQ/arcloom)
+
+激活虚拟环境，在本仓库根目录执行。
 
 ```shell
 python -m pip install ../arcloom .
+```
+
+## 快速开始
+
+让一个只会直接答复的模型使用单工具循环。将以下代码保存到临时目录下的 `demo.py`，用当前环境执行 `python demo.py`。
+
+```python
+from arcloom import Profile
+from arcloom.contracts import Decision, Reply, Task
+from arcloom_single_tool import SingleToolLoop
+
+class Echo:
+    name = "echo"
+    def decide(self, context):
+        return Decision(Reply(context.task.request))
+
+profile = Profile("one", Echo(), loop=SingleToolLoop())
+result = profile.build().run(Task("demo", "ready"))
+print(result.answer, result.tool_calls)
+```
+
+预期输出
+
+```text
+ready 0
+```
+
+## 使用说明
+
+在 `Profile` 中传入 `loop=SingleToolLoop()`。最多允许一次工具动作。模型要求继续查询或答复被拒绝时返回 `failed`。
+
+## 测试与验证
+
+在仓库根目录运行[测试用例](tests/)。
+
+```shell
 python -m unittest discover -s tests -v
 ```
 
-[ArcLoom 核心](https://github.com/ArcLoomHQ/arcloom)
+上面的快速示例和回归测试不需要远程模型凭据。提交问题时请附上 Python 版本、最小输入和预期结果，并删去本地凭据与用户数据。
+
+## 许可证
+
+本项目采用 [Apache License 2.0](LICENSE)，SPDX 标识为 `Apache-2.0`。
